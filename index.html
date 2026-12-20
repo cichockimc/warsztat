@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1216">
+<title>Strona w budowie</title>
+<style>
+  :root { --sky: #0f1216; --text: #d9d4c7; --dim: #8b8a82; --amber: #ffb020; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--sky);
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    display: flex; flex-direction: column;
+    min-height: 100dvh;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    padding: max(32px, env(safe-area-inset-top)) 24px 0;
+    text-align: center;
+    position: relative; z-index: 2;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 7.4vw, 34px);
+    line-height: 1.15; font-weight: 700;
+  }
+  #line {
+    margin: 14px 0 0;
+    min-height: 2.8em;
+    font-size: clamp(15px, 4.2vw, 18px);
+    line-height: 1.4;
+    color: var(--dim);
+  }
+  #hint { margin: 2px 0 0; font-size: 13px; color: var(--dim); opacity: .75; transition: opacity .4s; }
+  #hint.gone { opacity: 0; }
+  .scene { flex: 1; min-height: 0; display: flex; justify-content: center; }
+  svg { height: 100%; width: 100%; max-width: 600px; overflow: visible; display: block; }
+
+  .glow { opacity: 0; animation: blink 1.3s steps(1) infinite; }
+  .glow.b { animation-delay: .65s; }
+  @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+
+  #cone { cursor: pointer; outline: none; }
+  #cone .c {
+    transform-box: fill-box; transform-origin: 100% 100%;
+    transition: transform .38s cubic-bezier(.5, 0, .8, .4);
+  }
+  .down #cone .c { transform: rotate(107deg); }
+  #cone:focus-visible .ring { stroke: var(--amber); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glow { animation: none; opacity: .8; }
+    #cone .c { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Strona w budowie</h1>
+  <p id="line" aria-live="polite">Termin zakończenia robót: nieznany.</p>
+  <p id="hint">Pachołek da się przewrócić.</p>
+</header>
+
+<div class="scene" id="scene">
+<svg viewBox="0 60 400 440" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Nocne roboty drogowe: biało-czerwona zapora z migającymi lampami, żółta tablica z napisem przepraszamy za utrudnienia, pachołek">
+  <defs>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#ffb020" stop-opacity=".75"/>
+      <stop offset=".25" stop-color="#ffb020" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffb020" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".35"/>
+    </linearGradient>
+    <clipPath id="board"><rect x="46" y="262" width="308" height="44" rx="3"/></clipPath>
+    <clipPath id="coneClip"><polygon points="113,302 127,302 146,384 94,384"/></clipPath>
+  </defs>
+
+  <!-- niebo, blok w tle -->
+  <rect x="-2000" y="-800" width="4400" height="1200" fill="#0f1216"/>
+  <rect x="-10" y="96" width="112" height="304" fill="#161a20"/>
+  <rect x="300" y="170" width="120" height="230" fill="#14181d"/>
+  <g fill="#e8c06a">
+    <rect x="10" y="118" width="9" height="11" opacity=".7"/>
+    <rect x="60" y="150" width="9" height="11" opacity=".45"/>
+    <rect x="34" y="214" width="9" height="11" opacity=".55"/>
+    <rect x="344" y="196" width="8" height="10" opacity=".5"/>
+    <rect x="380" y="260" width="8" height="10" opacity=".3"/>
+  </g>
+  <rect x="84" y="182" width="9" height="11" fill="#8fb4d9" opacity=".4"/>
+
+  <!-- asfalt -->
+  <rect x="-2000" y="400" width="4400" height="400" fill="#0b0c0e"/>
+  <rect x="-2000" y="400" width="4400" height="2" fill="#1e2125"/>
+  <g fill="#3a3d40">
+    <rect x="-40" y="462" width="70" height="5"/><rect x="100" y="462" width="70" height="5"/>
+    <rect x="240" y="462" width="70" height="5"/><rect x="380" y="462" width="70" height="5"/>
+  </g>
+
+  <!-- kupa piachu i łopata -->
+  <line x1="318" y1="290" x2="296" y2="384" stroke="#6b5334" stroke-width="5" stroke-linecap="round"/>
+  <rect x="311" y="280" width="16" height="6" rx="2" fill="#6b5334" transform="rotate(13 319 283)"/>
+  <path d="M222 400 Q250 352 286 346 Q318 340 352 372 Q368 388 378 400 Z" fill="#3a3327"/>
+  <path d="M250 400 Q270 368 292 360 Q318 352 344 380 Q352 390 358 400 Z" fill="#453c2d"/>
+
+  <!-- tablica -->
+  <rect x="197" y="196" width="6" height="204" fill="#3c4144"/>
+  <g>
+    <rect x="108" y="128" width="184" height="72" rx="4" fill="#f2c200"/>
+    <rect x="112" y="132" width="176" height="64" rx="2" fill="none" stroke="#141414" stroke-width="2.5"/>
+    <g font-family="'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#141414">
+      <text x="200" y="160" font-size="17" textLength="150" lengthAdjust="spacingAndGlyphs">PRZEPRASZAMY</text>
+      <text x="200" y="184" font-size="17" textLength="150" lengthAdjust="spacingAndGlyphs">ZA UTRUDNIENIA</text>
+    </g>
+    <rect x="108" y="128" width="184" height="72" rx="4" fill="url(#shade)"/>
+  </g>
+
+  <!-- zapora -->
+  <g fill="#3c4144">
+    <rect x="74" y="244" width="8" height="150"/><rect x="318" y="244" width="8" height="150"/>
+  </g>
+  <g fill="#17191b">
+    <rect x="44" y="390" width="68" height="12" rx="3"/><rect x="288" y="390" width="68" height="12" rx="3"/>
+  </g>
+  <g clip-path="url(#board)">
+    <rect x="46" y="262" width="308" height="44" fill="#ece8dc"/>
+    <g fill="#c8281e">
+      <rect x="46" y="262" width="38.500" height="44"/><rect x="123" y="262" width="38.500" height="44"/>
+      <rect x="200" y="262" width="38.500" height="44"/><rect x="277" y="262" width="38.500" height="44"/>
+    </g>
+    <rect x="46" y="262" width="308" height="44" fill="url(#shade)"/>
+  </g>
+  <g clip-path="none">
+    <rect x="46" y="330" width="308" height="14" rx="2" fill="#ece8dc"/>
+    <g fill="#c8281e">
+      <rect x="46" y="330" width="38.500" height="14"/><rect x="123" y="330" width="38.500" height="14"/>
+      <rect x="200" y="330" width="38.500" height="14"/><rect x="277" y="330" width="38.500" height="14"/>
+    </g>
+    <rect x="46" y="330" width="308" height="14" fill="#000" opacity=".2"/>
+  </g>
+
+  <!-- lampy -->
+  <g>
+    <rect x="66" y="222" width="24" height="24" rx="4" fill="#d9a900"/>
+    <circle cx="78" cy="234" r="8.500" fill="#7a4d08"/>
+    <rect x="310" y="222" width="24" height="24" rx="4" fill="#d9a900"/>
+    <circle cx="322" cy="234" r="8.500" fill="#7a4d08"/>
+    <g class="glow a" style="pointer-events:none">
+      <circle cx="78" cy="234" r="120" fill="url(#halo)"/>
+      <circle cx="78" cy="234" r="8.500" fill="#ffd27a"/>
+      <ellipse cx="78" cy="404" rx="70" ry="5" fill="#ffb020" opacity=".18"/>
+    </g>
+    <g class="glow b" style="pointer-events:none">
+      <circle cx="322" cy="234" r="120" fill="url(#halo)"/>
+      <circle cx="322" cy="234" r="8.500" fill="#ffd27a"/>
+      <ellipse cx="322" cy="404" rx="70" ry="5" fill="#ffb020" opacity=".18"/>
+    </g>
+  </g>
+
+  <!-- pachołek -->
+  <g id="cone" role="button" tabindex="0" aria-label="Przewróć albo postaw pachołek">
+    <rect class="ring" x="70" y="286" width="170" height="126" rx="10" fill="transparent" stroke="transparent" stroke-width="1.5"/>
+    <g class="c">
+      <g clip-path="url(#coneClip)">
+        <rect x="90" y="300" width="60" height="86" fill="#e2531c"/>
+        <rect x="90" y="322" width="60" height="15" fill="#ece8dc"/>
+        <rect x="90" y="352" width="60" height="15" fill="#ece8dc"/>
+        <rect x="120" y="300" width="30" height="86" fill="#000" opacity=".16"/>
+      </g>
+      <rect x="84" y="384" width="72" height="10" rx="2" fill="#17191b"/>
+    </g>
+  </g>
+</svg>
+</div>
+
+<script>
+(function () {
+  var lines = [
+    "Pachołek przewrócony.",
+    "Pachołek postawiony. Postęp prac: bez zmian.",
+    "Znowu leży.",
+    "Stoi. Termin zakończenia robót: nadal nieznany."
+  ];
+  var scene = document.getElementById("scene");
+  var line = document.getElementById("line");
+  var hint = document.getElementById("hint");
+  var cone = document.getElementById("cone");
+  var i = -1;
+
+  function push() {
+    i = (i + 1) % lines.length;
+    line.textContent = lines[i];
+    hint.classList.add("gone");
+    scene.classList.toggle("down", i % 2 === 0);
+    if (navigator.vibrate) navigator.vibrate(25);
+  }
+  cone.addEventListener("click", push);
+  cone.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); push(); }
+  });
+})();
+</script>
+</body>
+</html>
