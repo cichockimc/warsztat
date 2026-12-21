@@ -2,208 +2,525 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0f1216">
-<title>Strona w budowie</title>
+<meta name="theme-color" content="#07090c">
+<title>Warsztat — fraktale</title>
 <style>
-  :root { --sky: #0f1216; --text: #d9d4c7; --dim: #8b8a82; --amber: #ffb020; }
+  :root { --bg: #07090c; --text: #d9d4c7; --dim: #8b8a82; --amber: #ffb020; --panel: rgba(12, 14, 18, .82); }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
   body {
-    background: var(--sky);
     color: var(--text);
     font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
-    display: flex; flex-direction: column;
-    min-height: 100dvh;
-    overflow: hidden;
+    font-size: 14px;
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
   }
-  header {
-    padding: max(32px, env(safe-area-inset-top)) 24px 0;
-    text-align: center;
-    position: relative; z-index: 2;
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  #tabs {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    top: max(12px, env(safe-area-inset-top));
+    display: flex; background: var(--panel); border: 1px solid #23272d; border-radius: 10px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    overflow: hidden; white-space: nowrap;
   }
-  h1 {
-    margin: 0;
-    font-size: clamp(24px, 7.4vw, 34px);
-    line-height: 1.15; font-weight: 700;
+  #tabs button { padding: 10px 14px; color: var(--dim); }
+  #tabs button[aria-pressed="true"] { color: #111; background: var(--amber); }
+
+  #hint {
+    position: fixed; left: 0; right: 0; top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+    text-align: center; color: var(--dim); font-size: 12px; padding: 0 20px;
+    pointer-events: none; transition: opacity .6s;
   }
-  #line {
-    margin: 14px 0 0;
-    min-height: 2.8em;
-    font-size: clamp(15px, 4.2vw, 18px);
-    line-height: 1.4;
-    color: var(--dim);
-  }
-  #hint { margin: 2px 0 0; font-size: 13px; color: var(--dim); opacity: .75; transition: opacity .4s; }
   #hint.gone { opacity: 0; }
-  .scene { flex: 1; min-height: 0; display: flex; justify-content: center; }
-  svg { height: 100%; width: 100%; max-width: 600px; overflow: visible; display: block; }
 
-  .glow { opacity: 0; animation: blink 1.3s steps(1) infinite; }
-  .glow.b { animation-delay: .65s; }
-  @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } }
-
-  #cone { cursor: pointer; outline: none; }
-  #cone .c {
-    transform-box: fill-box; transform-origin: 100% 100%;
-    transition: transform .38s cubic-bezier(.5, 0, .8, .4);
+  #gear, #fs {
+    position: fixed; bottom: max(14px, env(safe-area-inset-bottom));
+    padding: 10px 14px; background: var(--panel); border: 1px solid #23272d; border-radius: 10px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
-  .down #cone .c { transform: rotate(107deg); }
-  #cone:focus-visible .ring { stroke: var(--amber); }
+  #gear { right: 14px; }
+  #fs { left: 14px; }
+  #gear[aria-expanded="true"] { color: var(--amber); }
 
-  @media (prefers-reduced-motion: reduce) {
-    .glow { animation: none; opacity: .8; }
-    #cone .c { transition: none; }
+  #panel {
+    position: fixed; left: 10px; right: 10px;
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px);
+    max-width: 460px; margin: 0 auto;
+    max-height: 52vh; overflow-y: auto;
+    padding: 6px 16px 10px;
+    background: var(--panel); border: 1px solid #23272d; border-radius: 12px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
+  #panel[hidden] { display: none; }
+  .row { padding: 8px 0 2px; }
+  .row .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .row output { color: var(--dim); font-size: 12px; }
+  input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--amber); background: transparent; }
+  .check { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .check input { width: 20px; height: 20px; accent-color: var(--amber); margin: 0; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 4px; }
+  .seg button { padding: 8px 10px; border: 1px solid #2c3138; border-radius: 8px; color: var(--dim); }
+  .seg button[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 30px; text-align: center; line-height: 1.5; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Strona w budowie</h1>
-  <p id="line" aria-live="polite">Termin zakończenia robót: nieznany.</p>
-  <p id="hint">Pachołek da się przewrócić.</p>
-</header>
+<canvas id="c"></canvas>
 
-<div class="scene" id="scene">
-<svg viewBox="0 60 400 440" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Nocne roboty drogowe: biało-czerwona zapora z migającymi lampami, żółta tablica z napisem przepraszamy za utrudnienia, pachołek">
-  <defs>
-    <radialGradient id="halo">
-      <stop offset="0" stop-color="#ffb020" stop-opacity=".75"/>
-      <stop offset=".25" stop-color="#ffb020" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#ffb020" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
-      <stop offset="0" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".35"/>
-    </linearGradient>
-    <clipPath id="board"><rect x="46" y="262" width="308" height="44" rx="3"/></clipPath>
-    <clipPath id="coneClip"><polygon points="113,302 127,302 146,384 94,384"/></clipPath>
-  </defs>
+<nav id="tabs" aria-label="Sceny">
+  <button data-s="0" aria-pressed="true">Mandelbulb</button>
+  <button data-s="1" aria-pressed="false">Tunel</button>
+  <button data-s="2" aria-pressed="false">Atraktory</button>
+</nav>
+<p id="hint"></p>
 
-  <!-- niebo, blok w tle -->
-  <rect x="-2000" y="-800" width="4400" height="1200" fill="#0f1216"/>
-  <rect x="-10" y="96" width="112" height="304" fill="#161a20"/>
-  <rect x="300" y="170" width="120" height="230" fill="#14181d"/>
-  <g fill="#e8c06a">
-    <rect x="10" y="118" width="9" height="11" opacity=".7"/>
-    <rect x="60" y="150" width="9" height="11" opacity=".45"/>
-    <rect x="34" y="214" width="9" height="11" opacity=".55"/>
-    <rect x="344" y="196" width="8" height="10" opacity=".5"/>
-    <rect x="380" y="260" width="8" height="10" opacity=".3"/>
-  </g>
-  <rect x="84" y="182" width="9" height="11" fill="#8fb4d9" opacity=".4"/>
-
-  <!-- asfalt -->
-  <rect x="-2000" y="400" width="4400" height="400" fill="#0b0c0e"/>
-  <rect x="-2000" y="400" width="4400" height="2" fill="#1e2125"/>
-  <g fill="#3a3d40">
-    <rect x="-40" y="462" width="70" height="5"/><rect x="100" y="462" width="70" height="5"/>
-    <rect x="240" y="462" width="70" height="5"/><rect x="380" y="462" width="70" height="5"/>
-  </g>
-
-  <!-- kupa piachu i łopata -->
-  <line x1="318" y1="290" x2="296" y2="384" stroke="#6b5334" stroke-width="5" stroke-linecap="round"/>
-  <rect x="311" y="280" width="16" height="6" rx="2" fill="#6b5334" transform="rotate(13 319 283)"/>
-  <path d="M222 400 Q250 352 286 346 Q318 340 352 372 Q368 388 378 400 Z" fill="#3a3327"/>
-  <path d="M250 400 Q270 368 292 360 Q318 352 344 380 Q352 390 358 400 Z" fill="#453c2d"/>
-
-  <!-- tablica -->
-  <rect x="197" y="196" width="6" height="204" fill="#3c4144"/>
-  <g>
-    <rect x="108" y="128" width="184" height="72" rx="4" fill="#f2c200"/>
-    <rect x="112" y="132" width="176" height="64" rx="2" fill="none" stroke="#141414" stroke-width="2.5"/>
-    <g font-family="'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#141414">
-      <text x="200" y="160" font-size="17" textLength="150" lengthAdjust="spacingAndGlyphs">PRZEPRASZAMY</text>
-      <text x="200" y="184" font-size="17" textLength="150" lengthAdjust="spacingAndGlyphs">ZA UTRUDNIENIA</text>
-    </g>
-    <rect x="108" y="128" width="184" height="72" rx="4" fill="url(#shade)"/>
-  </g>
-
-  <!-- zapora -->
-  <g fill="#3c4144">
-    <rect x="74" y="244" width="8" height="150"/><rect x="318" y="244" width="8" height="150"/>
-  </g>
-  <g fill="#17191b">
-    <rect x="44" y="390" width="68" height="12" rx="3"/><rect x="288" y="390" width="68" height="12" rx="3"/>
-  </g>
-  <g clip-path="url(#board)">
-    <rect x="46" y="262" width="308" height="44" fill="#ece8dc"/>
-    <g fill="#c8281e">
-      <rect x="46" y="262" width="38.500" height="44"/><rect x="123" y="262" width="38.500" height="44"/>
-      <rect x="200" y="262" width="38.500" height="44"/><rect x="277" y="262" width="38.500" height="44"/>
-    </g>
-    <rect x="46" y="262" width="308" height="44" fill="url(#shade)"/>
-  </g>
-  <g clip-path="none">
-    <rect x="46" y="330" width="308" height="14" rx="2" fill="#ece8dc"/>
-    <g fill="#c8281e">
-      <rect x="46" y="330" width="38.500" height="14"/><rect x="123" y="330" width="38.500" height="14"/>
-      <rect x="200" y="330" width="38.500" height="14"/><rect x="277" y="330" width="38.500" height="14"/>
-    </g>
-    <rect x="46" y="330" width="308" height="14" fill="#000" opacity=".2"/>
-  </g>
-
-  <!-- lampy -->
-  <g>
-    <rect x="66" y="222" width="24" height="24" rx="4" fill="#d9a900"/>
-    <circle cx="78" cy="234" r="8.500" fill="#7a4d08"/>
-    <rect x="310" y="222" width="24" height="24" rx="4" fill="#d9a900"/>
-    <circle cx="322" cy="234" r="8.500" fill="#7a4d08"/>
-    <g class="glow a" style="pointer-events:none">
-      <circle cx="78" cy="234" r="120" fill="url(#halo)"/>
-      <circle cx="78" cy="234" r="8.500" fill="#ffd27a"/>
-      <ellipse cx="78" cy="404" rx="70" ry="5" fill="#ffb020" opacity=".18"/>
-    </g>
-    <g class="glow b" style="pointer-events:none">
-      <circle cx="322" cy="234" r="120" fill="url(#halo)"/>
-      <circle cx="322" cy="234" r="8.500" fill="#ffd27a"/>
-      <ellipse cx="322" cy="404" rx="70" ry="5" fill="#ffb020" opacity=".18"/>
-    </g>
-  </g>
-
-  <!-- pachołek -->
-  <g id="cone" role="button" tabindex="0" aria-label="Przewróć albo postaw pachołek">
-    <rect class="ring" x="70" y="286" width="170" height="126" rx="10" fill="transparent" stroke="transparent" stroke-width="1.5"/>
-    <g class="c">
-      <g clip-path="url(#coneClip)">
-        <rect x="90" y="300" width="60" height="86" fill="#e2531c"/>
-        <rect x="90" y="322" width="60" height="15" fill="#ece8dc"/>
-        <rect x="90" y="352" width="60" height="15" fill="#ece8dc"/>
-        <rect x="120" y="300" width="30" height="86" fill="#000" opacity=".16"/>
-      </g>
-      <rect x="84" y="384" width="72" height="10" rx="2" fill="#17191b"/>
-    </g>
-  </g>
-</svg>
-</div>
+<section id="panel" aria-label="Parametry" hidden></section>
+<button id="fs" hidden>Pełny ekran</button>
+<button id="gear" aria-expanded="false" aria-controls="panel">Parametry</button>
+<div id="err">Ta przeglądarka nie udostępnia WebGL, więc nie ma czego pokazać.</div>
 
 <script>
 (function () {
-  var lines = [
-    "Pachołek przewrócony.",
-    "Pachołek postawiony. Postęp prac: bez zmian.",
-    "Znowu leży.",
-    "Stoi. Termin zakończenia robót: nadal nieznany."
-  ];
-  var scene = document.getElementById("scene");
-  var line = document.getElementById("line");
-  var hint = document.getElementById("hint");
-  var cone = document.getElementById("cone");
-  var i = -1;
+"use strict";
+var canvas = document.getElementById("c");
+var gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
+if (!gl) { document.getElementById("err").style.display = "flex"; return; }
 
-  function push() {
-    i = (i + 1) % lines.length;
-    line.textContent = lines[i];
-    hint.classList.add("gone");
-    scene.classList.toggle("down", i % 2 === 0);
-    if (navigator.vibrate) navigator.vibrate(25);
+/* ---------- shadery ---------- */
+var VS_QUAD = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+var FS_HEAD = [
+  "precision highp float;",
+  "uniform vec2 uRes;uniform vec3 uRo;uniform mat3 uCam;uniform float uHue;",
+  "vec3 pal(float t){return .5+.5*cos(6.2831*(t+uHue+vec3(0.,.1,.2)));}"
+].join("\n");
+
+var FS_BULB = FS_HEAD + [
+  "uniform float uPow;",
+  "float de(vec3 p,out float trap){",
+  "  vec3 z=p;float dr=1.,r=0.;trap=10.;",
+  "  for(int i=0;i<9;i++){",
+  "    r=max(length(z),1e-6);if(r>2.)break;",
+  "    float th=acos(clamp(z.z/r,-1.,1.))*uPow,ph=atan(z.y,z.x)*uPow;",
+  "    dr=pow(r,uPow-1.)*uPow*dr+1.;",
+  "    z=pow(r,uPow)*vec3(sin(th)*cos(ph),sin(th)*sin(ph),cos(th))+p;",
+  "    trap=min(trap,length(z));",
+  "  }",
+  "  return .5*log(r)*r/dr;",
+  "}",
+  "vec3 nrm(vec3 p,float h){vec2 e=vec2(1.,-1.)*h;float t;",
+  "  return normalize(e.xyy*de(p+e.xyy,t)+e.yyx*de(p+e.yyx,t)+e.yxy*de(p+e.yxy,t)+e.xxx*de(p+e.xxx,t));}",
+  "void main(){",
+  "  vec2 uv=(gl_FragCoord.xy*2.-uRes)/min(uRes.x,uRes.y);",
+  "  vec3 rd=normalize(uCam*vec3(uv,1.6));",
+  "  vec3 col=vec3(.022,.027,.036)*(1.2-.35*length(uv));",
+  "  float b=dot(uRo,rd),c=dot(uRo,uRo)-1.69,h=b*b-c;",
+  "  if(h>0.){",
+  "    h=sqrt(h);float t=max(-b-h,0.),tmax=-b+h,trap=0.,steps=0.;bool hit=false;",
+  "    float px=.9/uRes.y;",
+  "    for(int i=0;i<110;i++){",
+  "      float d=de(uRo+rd*t,trap);",
+  "      if(d<px*t+.00015){hit=true;break;}",
+  "      t+=d;steps+=1.;if(t>tmax)break;",
+  "    }",
+  "    float g=steps/110.;",
+  "    if(hit){",
+  "      vec3 p=uRo+rd*t;vec3 n=nrm(p,max(px*t,.0002));",
+  "      vec3 L=normalize(uCam*vec3(-.55,.6,-.6));",
+  "      float dif=max(dot(n,L),0.),ao=pow(1.-g,2.2);",
+  "      float rim=pow(1.-max(dot(n,-rd),0.),3.);",
+  "      vec3 base=pal(trap*1.1+.1);",
+  "      col=base*(.16+.95*dif)*ao+rim*.18*pal(.55)*ao;",
+  "      col+=pow(max(dot(reflect(rd,n),L),0.),24.)*.25*ao;",
+  "    }else{col+=pal(.5)*g*g*.5;}",
+  "  }",
+  "  gl_FragColor=vec4(pow(col,vec3(.4545)),1.);",
+  "}"
+].join("\n");
+
+var FS_TUN = FS_HEAD + [
+  "uniform float uTw,uTwB,uIt,uCb;",
+  "float map(vec3 p){",
+  "  float a=uTw*p.z+uTwB,c=cos(a),s=sin(a);",
+  "  float k=1./sqrt(1.+uTw*uTw*dot(p.xy,p.xy));",
+  "  p.xy=vec2(c*p.x-s*p.y,s*p.x+c*p.y);",
+  "  float d=-1e5,sc=1.;",
+  "  for(int i=0;i<5;i++){",
+  "    if(float(i)>=uIt)break;",
+  "    vec3 q=mod(p*sc,2.)-1.;sc*=3.;vec3 r=abs(1.-3.*abs(q));",
+  "    d=max(d,(min(max(r.x,r.y),min(max(r.y,r.z),max(r.z,r.x)))-1.)/sc);",
+  "  }",
+  "  return d*k;",
+  "}",
+  "void main(){",
+  "  vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;",
+  "  vec3 rd=normalize(uCam*vec3(uv,1.15));",
+  "  float t=0.,steps=0.,px=1.2/uRes.y;bool hit=false;",
+  "  for(int i=0;i<90;i++){",
+  "    float d=map(uRo+rd*t);",
+  "    if(d<px*t+.0004){hit=true;break;}",
+  "    t+=d*.9;steps+=1.;if(t>14.)break;",
+  "  }",
+  "  vec3 fogc=pal(.62)*.05;vec3 col=fogc;",
+  "  if(hit){",
+  "    vec3 p=uRo+rd*t;float e=max(px*t,.0006);vec2 o=vec2(1.,-1.)*e;",
+  "    vec3 n=normalize(o.xyy*map(p+o.xyy)+o.yyx*map(p+o.yyx)+o.yxy*map(p+o.yxy)+o.xxx*map(p+o.xxx));",
+  "    float dif=max(dot(n,-rd),0.),ao=pow(1.-steps/90.,1.6);",
+  "    vec3 base=pal(p.z*.045+uCb+.12*n.y);",
+  "    col=mix(fogc,base*(.12+.9*dif)*ao,exp(-t*.26));",
+  "  }",
+  "  col+=pal(.3)*pow(steps/90.,2.)*.22;",
+  "  gl_FragColor=vec4(pow(col,vec3(.4545)),1.);",
+  "}"
+].join("\n");
+
+var VS_PTS = [
+  "precision highp float;",
+  "attribute vec3 a;uniform vec2 uRes;uniform vec3 uRo,uC;uniform mat3 uCam;uniform float uS,uSize,uHue;",
+  "varying vec3 vCol;",
+  "void main(){",
+  "  vec3 w=(a-uC).xzy*uS;vec3 v=w-uRo;",
+  "  vec3 c=vec3(dot(v,uCam[0]),dot(v,uCam[1]),dot(v,uCam[2]));",
+  "  float m=min(uRes.x,uRes.y);",
+  "  gl_Position=vec4(c.x*1.6*m/uRes.x,c.y*1.6*m/uRes.y,0.,c.z);",
+  "  gl_PointSize=max(uSize*m*.0055/max(c.z,.05),1.);",
+  "  vCol=.5+.5*cos(6.2831*(length(w)*.55+uHue+vec3(0.,.1,.2)));",
+  "}"
+].join("\n");
+var FS_PTS = [
+  "precision mediump float;varying vec3 vCol;uniform float uGain;",
+  "void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.05,d);",
+  "  gl_FragColor=vec4(vCol*a*uGain,1.);}"
+].join("\n");
+
+function compile(type, src) {
+  var s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); throw new Error("shader"); }
+  return s;
+}
+function program(vs, fs, names) {
+  var p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, "a");
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); throw new Error("link"); }
+  var u = {};
+  names.forEach(function (n) { u[n] = gl.getUniformLocation(p, n); });
+  return { p: p, u: u };
+}
+var prBulb, prTun, prPts;
+try {
+  prBulb = program(VS_QUAD, FS_BULB, ["uRes", "uRo", "uCam", "uHue", "uPow"]);
+  prTun = program(VS_QUAD, FS_TUN, ["uRes", "uRo", "uCam", "uHue", "uTw", "uTwB", "uIt", "uCb"]);
+  prPts = program(VS_PTS, FS_PTS, ["uRes", "uRo", "uCam", "uHue", "uC", "uS", "uSize", "uGain"]);
+} catch (e) {
+  var er = document.getElementById("err");
+  er.textContent = "Karta graficzna odrzuciła shader. Szczegóły są w konsoli przeglądarki.";
+  er.style.display = "flex"; return;
+}
+
+var quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+/* ---------- atraktory ---------- */
+var MAXN = 80000;
+var pos = new Float32Array(MAXN * 3);
+var ptsBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, ptsBuf);
+gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+
+var ATT = [
+  { n: "Lorenz", dt: .006, c: [0, 0, 26], s: 1 / 27, seed: [1, 1, 20], sp: 9, lim: 300,
+    f: function (x, y, z, o) { o[0] = 10 * (y - x); o[1] = x * (28 - z) - y; o[2] = x * y - 2.6667 * z; } },
+  { n: "Aizawa", dt: .012, c: [0, 0, .65], s: 1 / 1.7, seed: [.1, 0, .2], sp: .25, lim: 12,
+    f: function (x, y, z, o) {
+      o[0] = (z - .7) * x - 3.5 * y; o[1] = 3.5 * x + (z - .7) * y;
+      o[2] = .6 + .95 * z - z * z * z / 3 - (x * x + y * y) * (1 + .25 * z) + .1 * z * x * x * x;
+    } },
+  { n: "Thomas", dt: .06, c: [1.34, 1.34, 1.34], s: 1 / 2.7, seed: [1.1, 1.1, -.01], sp: 2.5, lim: 30,
+    f: function (x, y, z, o) { var b = .208186; o[0] = Math.sin(y) - b * x; o[1] = Math.sin(z) - b * y; o[2] = Math.sin(x) - b * z; } },
+  { n: "Halvorsen", dt: .005, c: [-4.07, -4.07, -4.07], s: 1 / 11.5, seed: [-1.48, -1.51, 2.04], sp: 1, lim: 60,
+    f: function (x, y, z, o) {
+      var a = 1.4;
+      o[0] = -a * x - 4 * y - 4 * z - y * y; o[1] = -a * y - 4 * z - 4 * x - z * z; o[2] = -a * z - 4 * x - 4 * y - x * x;
+    } }
+];
+function seedOne(A, i) {
+  pos[i] = A.seed[0] + (Math.random() - .5) * A.sp;
+  pos[i + 1] = A.seed[1] + (Math.random() - .5) * A.sp;
+  pos[i + 2] = A.seed[2] + (Math.random() - .5) * A.sp;
+}
+var tmp = [0, 0, 0];
+function seedAll(A) {                      // jedna długa trajektoria, punkty co kilka kroków: od razu pełny kształt
+  var o = tmp, f = A.f, h = A.dt, lim = A.lim, j = A.sp * .004;
+  var x = A.seed[0], y = A.seed[1], z = A.seed[2];
+  for (var i = -2000; i < MAXN; i++) {
+    for (var k = 0; k < 3; k++) {
+      f(x, y, z, o); x += o[0] * h; y += o[1] * h; z += o[2] * h;
+      if (!(Math.abs(x) < lim && Math.abs(y) < lim && Math.abs(z) < lim)) { x = A.seed[0]; y = A.seed[1]; z = A.seed[2]; }
+    }
+    if (i < 0) continue;
+    pos[i * 3] = x + (Math.random() - .5) * j;
+    pos[i * 3 + 1] = y + (Math.random() - .5) * j;
+    pos[i * 3 + 2] = z + (Math.random() - .5) * j;
   }
-  cone.addEventListener("click", push);
-  cone.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); push(); }
+}
+function stepPts(A, n, speed) {
+  var h = A.dt * speed * .5, f = A.f, lim = A.lim, o = tmp;
+  for (var k = 0; k < 2; k++) {
+    for (var i = 0, e = n * 3; i < e; i += 3) {
+      var x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      f(x, y, z, o);
+      x += o[0] * h; y += o[1] * h; z += o[2] * h;
+      if (!(Math.abs(x) < lim && Math.abs(y) < lim && Math.abs(z) < lim)) { seedOne(A, i); continue; }
+      pos[i] = x; pos[i + 1] = y; pos[i + 2] = z;
+    }
+  }
+}
+
+/* ---------- stan i panel ---------- */
+var scene = 0;
+var cam = [
+  { yaw: .7, pitch: .35, dist: 2.7, min: 1.35, max: 6 },
+  { yaw: 0, pitch: 0, dist: 1, min: 1, max: 1 },
+  { yaw: .6, pitch: .3, dist: 2.2, min: 1.2, max: 8 }
+];
+var P = [
+  { power: 8, auto: true, rot: .25, hue: .55, q: .7 },
+  { speed: .5, twist: .12, it: 4, hue: .08, q: .7 },
+  { type: 0, speed: 1, rot: .2, size: 1, n: 50000, hue: .6 }
+];
+var CTRL = [
+  [ { k: "power", l: "Potęga", min: 2, max: 12, st: .01, d: 2 },
+    { k: "auto", l: "Kształt zmienia się sam", t: "check" },
+    { k: "rot", l: "Obrót", min: 0, max: 1, st: .01, d: 2 },
+    { k: "hue", l: "Kolor", min: 0, max: 1, st: .005, d: 2 },
+    { k: "q", l: "Jakość obrazu", min: .3, max: 1, st: .05, d: 2 } ],
+  [ { k: "speed", l: "Prędkość lotu", min: 0, max: 2, st: .01, d: 2 },
+    { k: "twist", l: "Skręt tunelu", min: -.6, max: .6, st: .01, d: 2 },
+    { k: "it", l: "Szczegóły", min: 2, max: 5, st: 1, d: 0 },
+    { k: "hue", l: "Kolor", min: 0, max: 1, st: .005, d: 2 },
+    { k: "q", l: "Jakość obrazu", min: .3, max: 1, st: .05, d: 2 } ],
+  [ { k: "type", t: "seg", opts: ATT.map(function (a) { return a.n; }) },
+    { k: "speed", l: "Prędkość", min: 0, max: 3, st: .01, d: 2 },
+    { k: "rot", l: "Obrót", min: 0, max: 1, st: .01, d: 2 },
+    { k: "size", l: "Rozmiar punktów", min: .4, max: 3, st: .05, d: 2 },
+    { k: "n", l: "Liczba punktów", min: 5000, max: MAXN, st: 5000, d: 0 },
+    { k: "hue", l: "Kolor", min: 0, max: 1, st: .005, d: 2 } ]
+];
+var HINTS = [
+  "Przeciągnij, żeby obrócić. Szczypnij albo użyj kółka, żeby przybliżyć.",
+  "Przeciągnij, żeby się rozejrzeć.",
+  "Przeciągnij, żeby obrócić. Szczypnij albo użyj kółka, żeby przybliżyć."
+];
+var panel = document.getElementById("panel"), hint = document.getElementById("hint");
+var powerInput = null, powerOut = null, autoInput = null;
+
+function buildPanel() {
+  panel.textContent = ""; powerInput = powerOut = autoInput = null;
+  var p = P[scene];
+  CTRL[scene].forEach(function (c) {
+    if (c.t === "check") {
+      var lab = document.createElement("label"); lab.className = "check";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = p[c.k];
+      cb.addEventListener("change", function () { p[c.k] = cb.checked; });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(c.l)); panel.appendChild(lab);
+      if (c.k === "auto") autoInput = cb;
+      return;
+    }
+    if (c.t === "seg") {
+      var seg = document.createElement("div"); seg.className = "seg";
+      c.opts.forEach(function (name, i) {
+        var b = document.createElement("button"); b.textContent = name;
+        b.setAttribute("aria-pressed", String(p[c.k] === i));
+        b.addEventListener("click", function () {
+          p[c.k] = i; seedAll(ATT[i]);
+          Array.prototype.forEach.call(seg.children, function (x, j) { x.setAttribute("aria-pressed", String(j === i)); });
+        });
+        seg.appendChild(b);
+      });
+      panel.appendChild(seg); return;
+    }
+    var row = document.createElement("div"); row.className = "row";
+    var top = document.createElement("div"); top.className = "top";
+    var id = "r_" + c.k;
+    var lb = document.createElement("label"); lb.textContent = c.l; lb.htmlFor = id;
+    var out = document.createElement("output"); out.textContent = Number(p[c.k]).toFixed(c.d);
+    top.appendChild(lb); top.appendChild(out);
+    var r = document.createElement("input"); r.type = "range"; r.id = id;
+    r.min = c.min; r.max = c.max; r.step = c.st; r.value = p[c.k];
+    r.addEventListener("input", function () {
+      p[c.k] = parseFloat(r.value); out.textContent = p[c.k].toFixed(c.d);
+      if (c.k === "power") { p.auto = false; if (autoInput) autoInput.checked = false; }
+    });
+    row.appendChild(top); row.appendChild(r); panel.appendChild(row);
+    if (c.k === "power") { powerInput = r; powerOut = out; }
   });
+}
+function setScene(s) {
+  scene = s;
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) {
+    b.setAttribute("aria-pressed", String(+b.dataset.s === s));
+  });
+  hint.textContent = HINTS[s]; hint.classList.remove("gone");
+  ema = 16; buildPanel();
+}
+document.getElementById("tabs").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (b) setScene(+b.dataset.s);
+});
+var gear = document.getElementById("gear");
+gear.addEventListener("click", function () {
+  panel.hidden = !panel.hidden;
+  gear.setAttribute("aria-expanded", String(!panel.hidden));
+  gear.textContent = panel.hidden ? "Parametry" : "Zamknij";
+});
+var fs = document.getElementById("fs"), root = document.documentElement;
+if (root.requestFullscreen && document.fullscreenEnabled) {
+  fs.hidden = false;
+  fs.addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {});
+  });
+  document.addEventListener("fullscreenchange", function () {
+    fs.textContent = document.fullscreenElement ? "Wyjdź" : "Pełny ekran";
+  });
+}
+
+/* ---------- sterowanie ---------- */
+var pts = new Map(), pinch = 0, dragging = false;
+canvas.addEventListener("pointerdown", function (e) {
+  canvas.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, [e.clientX, e.clientY]); dragging = true; pinch = 0;
+  hint.classList.add("gone");
+});
+canvas.addEventListener("pointermove", function (e) {
+  var p = pts.get(e.pointerId); if (!p) return;
+  var c = cam[scene], dx = e.clientX - p[0], dy = e.clientY - p[1];
+  p[0] = e.clientX; p[1] = e.clientY;
+  if (pts.size === 1) {
+    var k = scene === 1 ? .0035 : .006;
+    c.yaw -= dx * k;
+    c.pitch = Math.max(-1.45, Math.min(1.45, c.pitch + dy * k));
+    if (scene === 1) c.yaw = Math.max(-1.3, Math.min(1.3, c.yaw));
+  } else if (pts.size === 2) {
+    var a = Array.from(pts.values());
+    var d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
+    if (pinch > 0 && d > 0) c.dist = Math.max(c.min, Math.min(c.max, c.dist * pinch / d));
+    pinch = d;
+  }
+});
+function up(e) { pts.delete(e.pointerId); pinch = 0; dragging = pts.size > 0; }
+canvas.addEventListener("pointerup", up);
+canvas.addEventListener("pointercancel", up);
+canvas.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  var c = cam[scene];
+  c.dist = Math.max(c.min, Math.min(c.max, c.dist * Math.exp(e.deltaY * .0012)));
+  hint.classList.add("gone");
+}, { passive: false });
+
+/* ---------- pętla ---------- */
+var ro = new Float32Array(3), cm = new Float32Array(9);
+function orbit(c) {
+  var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  ro[0] = c.dist * cp * sy; ro[1] = c.dist * sp; ro[2] = c.dist * cp * cy;
+  var fx = -cp * sy, fy = -sp, fz = -cp * cy;
+  var rx = -fz, rz = fx, rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;      // cross(f, up)
+  var ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;                      // cross(r, f)
+  cm[0] = rx; cm[1] = 0; cm[2] = rz; cm[3] = ux; cm[4] = uy; cm[5] = uz; cm[6] = fx; cm[7] = fy; cm[8] = fz;
+}
+function look(c) {
+  var cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  var fx = sy * cp, fy = sp, fz = cy * cp;
+  var rx = fz, rz = -fx, rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;      // cross(up, f)
+  var ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx;                      // cross(f, r)
+  cm[0] = rx; cm[1] = 0; cm[2] = rz; cm[3] = ux; cm[4] = uy; cm[5] = uz; cm[6] = fx; cm[7] = fy; cm[8] = fz;
+}
+
+var q = .5, ema = 16, last = 0, frame = 0, time = 0;
+var powDir = 1, tz = 0, twBase = 0, colBase = 0;
+seedAll(ATT[0]);
+
+function size(scale) {
+  var dpr = Math.min(window.devicePixelRatio || 1, 2) * scale;
+  var w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+}
+function common(pr, hue) {
+  gl.useProgram(pr.p);
+  gl.uniform2f(pr.u.uRes, canvas.width, canvas.height);
+  gl.uniform3fv(pr.u.uRo, ro);
+  gl.uniformMatrix3fv(pr.u.uCam, false, cm);
+  gl.uniform1f(pr.u.uHue, hue);
+}
+function drawQuad() {
+  gl.disable(gl.BLEND);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  var dt = Math.min((now - last) / 1000 || .016, .1); last = now; time += dt; frame++;
+  ema += (dt * 1000 - ema) * .08;
+  var p = P[scene], c = cam[scene];
+
+  if (scene !== 2) {                       // skala renderu pilnuje płynności
+    if (frame % 12 === 0) {
+      if (ema > 27 && q > .28) q *= .9; else if (ema < 19 && q < p.q) q *= 1.06;
+    }
+    q = Math.min(q, p.q);
+    size(q);
+  } else size(1);
+
+  if (scene === 0) {
+    if (p.auto) {
+      p.power += powDir * dt * .16;
+      if (p.power > 10) { p.power = 10; powDir = -1; } else if (p.power < 3) { p.power = 3; powDir = 1; }
+      if (powerInput && frame % 6 === 0) { powerInput.value = p.power; powerOut.textContent = p.power.toFixed(2); }
+    }
+    if (!dragging) c.yaw += p.rot * dt * .5;
+    orbit(c); common(prBulb, p.hue);
+    gl.uniform1f(prBulb.u.uPow, p.power);
+    drawQuad();
+  } else if (scene === 1) {
+    tz += p.speed * dt;
+    while (tz > 2) { tz -= 2; twBase = (twBase + p.twist * 2) % 6.2831853; colBase = (colBase + .09) % 1; }
+    look(c);
+    ro[0] = .05 * Math.sin(time * .31); ro[1] = .05 * Math.cos(time * .23); ro[2] = tz;
+    common(prTun, p.hue);
+    gl.uniform1f(prTun.u.uTw, p.twist); gl.uniform1f(prTun.u.uTwB, twBase);
+    gl.uniform1f(prTun.u.uIt, p.it); gl.uniform1f(prTun.u.uCb, colBase);
+    drawQuad();
+  } else {
+    var A = ATT[p.type];
+    stepPts(A, p.n, p.speed);
+    if (!dragging) c.yaw += p.rot * dt * .5;
+    orbit(c); common(prPts, p.hue);
+    gl.uniform3f(prPts.u.uC, A.c[0], A.c[1], A.c[2]);
+    gl.uniform1f(prPts.u.uS, A.s);
+    gl.uniform1f(prPts.u.uSize, p.size);
+    gl.uniform1f(prPts.u.uGain, Math.min(.9, 9000 / p.n) / Math.max(p.size, .6));
+    gl.clearColor(.022, .026, .034, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER, ptsBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos.subarray(0, p.n * 3));
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, p.n);
+  }
+}
+setScene(0);
+requestAnimationFrame(tick);
 })();
 </script>
 </body>
